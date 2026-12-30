@@ -15,4 +15,4 @@ window.__site={attach(w){const here=()=>abs(cur),d=w.document;
  w.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||a.download)return;const h=a.getAttribute('href');if(/^(tel|mailto|blob|data):/.test(h))return;if(h[0]==='#')return;const u=abs(h);if(u.origin!==ORIGIN)return;e.preventDefault();if(made.test(u.pathname)){const x=open('','_blank');blob(h).then(b=>{if(x)x.location=b;else frame.src=b})}else go(h)});
  w.addEventListener('submit',e=>{const f=e.target;if(!f.hasAttribute('data-nav'))return;e.preventDefault();go(f.getAttribute('action')+'?'+new URLSearchParams(new FormData(f)))})}};
 addEventListener('popstate',e=>go(e.state||'/',false));
-document.body.append(frame);cur=strip(location.pathname);go(cur+location.search+location.hash,false).catch(e=>{frame.remove();document.getElementById('m').textContent='The demo could not start: '+e.message})})();
+document.documentElement.style.overflow='hidden';document.body.append(frame);cur=strip(location.pathname);go(cur+location.search+location.hash,false).catch(e=>{frame.remove();document.getElementById('m').textContent='The demo could not start: '+e.message})})();
