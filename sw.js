@@ -44,7 +44,7 @@ const staffApi={
     messages:all('SELECT * FROM messages ORDER BY id DESC LIMIT 200')}},
  'POST /api/staff/logout':(b,u,q)=>{sessions.delete(staff(q));return{ok:1}},
  'POST /api/staff/sale':b=>{const o=C.createOrder(b,{counter:true});return{url:'/order/'+o.token,token:o.token,no:o.no,wa:o.wa,total:o.total}},
- 'POST /api/staff/order':b=>{const id=+b.id;if(b.to==='approve')C.billOrder(id);else if(b.to==='decline')C.rejectOrder(id,b.why);else C.moveOrder(id,b.to);return{ok:1}},
+ 'POST /api/staff/order':b=>{const id=+b.id;if(b.to==='approve')C.billOrder(id,'packing',b.rxSeen===true);else if(b.to==='decline')C.rejectOrder(id,b.why);else C.moveOrder(id,b.to);return{ok:1}},
  'POST /api/staff/visit':b=>{C.setVisit(+b.id,b.to);return{ok:1}},
  'POST /api/staff/medicine':b=>{saveMed(b,+b.id||0);return{ok:1}},
  'POST /api/staff/import':b=>{const L=String(b.csv||'').split(/\r?\n/).filter(x=>x.trim());let up=0,skip=[];D.tx(()=>L.forEach((l,i)=>{const c=(l.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[]).map(x=>x.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"').trim());if(!i&&/name/i.test(c[0]))return;const p=Math.round(+c[1]*100),st=c[2]===''||c[2]===undefined?null:+c[2];
@@ -184,14 +184,16 @@ function createOrder(b,{counter=false}={}){
   return get('SELECT * FROM orders WHERE id=?',id)}
 
 function saveRx(p){
-  if(!p)throw new Bad('Please add a photo of your prescription.');const buf=Buffer.from(String(p).replace(/^data:[^,]*,/,''),'base64');
+  if(!p)return null;const buf=Buffer.from(String(p).replace(/^data:[^,]*,/,''),'base64');
   if(buf.length>5*1024*1024)throw new Bad('The prescription file is over 5 MB.');
   const h=buf.subarray(0,4).toString('hex'),ext=h.startsWith('ffd8ff')?'jpg':h==='89504e47'?'png':h==='25504446'?'pdf':null;
   if(!ext)throw new Bad('Please add the prescription as a JPG, PNG or PDF.');
   const n=token()+'.'+ext;fs.writeFileSync(path.join(dataDir,'prescriptions',n),buf);return n}
 
 // Turns an order into a bill: takes stock, draws the JPG, starts refill tracking, sends WhatsApp.
-function billOrder(id,status='packing'){
+function billOrder(id,status='packing',seen=false){
+  const w=get("SELECT rx_file,source,status FROM orders WHERE id=?",id);
+  if(w?.status==='checking'&&w.source==='Website'&&!w.rx_file&&!seen&&get('SELECT 1 x FROM items i JOIN medicines m ON m.id=i.med_id WHERE i.order_id=? AND m.rx=1',id))throw new Bad('Confirm that you have seen the prescription.');
   const o=tx(()=>{const o=get('SELECT * FROM orders WHERE id=?',id);if(!o)throw new Bad('Order not found.',404);if(o.billed||o.status!=='checking')throw new Bad('This order has already been handled.');
     const items=all('SELECT * FROM items WHERE order_id=?',id);
     for(const i of items){if(!run('UPDATE medicines SET stock=stock-? WHERE id=? AND stock>=?',i.qty,i.med_id,i.qty).changes)throw new Bad(`Not enough stock of ${i.name}.`)}
@@ -426,7 +428,7 @@ function pharmacy(){const M=all('SELECT * FROM medicines WHERE active=1 ORDER BY
 
 function checkout(){return layout({title:'Basket',js:'checkout.js',body:`<div class="wrap page"><h1>Basket</h1><div id="empty" hidden><p>Your basket is empty.</p><a class="btn" href="/pharmacy">See medicines</a></div>
 <form id="co" class="two-col" novalidate hidden><div><div id="lines"></div>
-<fieldset id="rxbox"><legend>Prescription</legend><p id="rxwhy"></p><label class="file">Photo or PDF of the prescription, up to 5 MB<input type="file" name="rx" accept="image/jpeg,image/png,application/pdf"></label><p id="rxname" class="q"></p></fieldset>
+<fieldset id="rxbox"><legend>Prescription photo <span class="q">Optional</span></legend><p id="rxwhy"></p><label class="file">Photo or PDF of the prescription, up to 5 MB<input type="file" name="rx" accept="image/jpeg,image/png,application/pdf"></label><p id="rxname" class="q"></p></fieldset>
 <fieldset><legend>How will you get it?</legend><div class="opts wide"><label><input type="radio" name="delivery" value="pickup" checked><span><b>Collect at pharmacy</b>${esc(cfg.pharmacyHours)}</span></label><label><input type="radio" name="delivery" value="home"><span><b>Home delivery</b>₹${cfg.deliveryFee}, free from ₹${cfg.freeDeliveryAbove}</span></label></div></fieldset>
 <fieldset><legend>Patient</legend><div class="grid"><label>Full name<input name="name" autocomplete="name" maxlength="60"></label><label>WhatsApp or mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14"></label><label class="full" id="addr" hidden>Delivery address<textarea name="address" rows="2" maxlength="240" autocomplete="street-address"></textarea></label></div></fieldset>
 <fieldset><legend>Payment, when you receive the medicines</legend><div class="opts"><label><input type="radio" name="pay" value="UPI" checked><span>UPI</span></label><label><input type="radio" name="pay" value="Cash"><span>Cash</span></label><label><input type="radio" name="pay" value="Card"><span>Card</span></label></div></fieldset>
