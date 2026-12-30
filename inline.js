@@ -6,6 +6,7 @@ async function go(href,push=true){const u=abs(href),k=++n;if(u.origin!==ORIGIN){
  const v=abs(href);cur=strip(v.pathname)+v.search+v.hash;let t=await r.text();if(!/html/.test(r.headers.get('Content-Type')||''))return;if(push)try{history.pushState(cur,'',BASE+cur)}catch{}
  t=t.replace('<head>','<head><script>parent.__site.attach(window)<\/script>').replace(/<form action=/g,'<form data-nav action=');frame.srcdoc=t;document.title=/<title>(.*?)<\/title>/.exec(t)?.[1].replace(/&amp;/g,'&')||''}
 window.__site={attach(w){const here=()=>abs(cur),d=w.document;
+ frame.style.visibility='hidden';d.addEventListener('DOMContentLoaded',()=>{frame.style.visibility=''}); // show a page only when its buttons work
  w.LOC={get href(){return here().href},set href(v){go(v)},get search(){return here().search},get pathname(){return here().pathname},get hash(){return here().hash},get origin(){return ORIGIN},replace:v=>go(v),assign:v=>go(v),reload:()=>go(cur,false),toString:()=>here().href};
  w.HIST={replaceState(_,__,v){const u=new URL(v,here());cur=strip(u.pathname)+u.search+u.hash;try{history.replaceState(cur,'',BASE+cur)}catch{}}};
  const real=w.fetch.bind(w);w.fetch=async(u,o={})=>{u=String(u);if(/^(blob|data):/.test(u))return real(u,o);return call(o.method||'GET',u,o.body!=null?Buf.from(o.body):null,o.headers?.['Content-Type']||'')};
