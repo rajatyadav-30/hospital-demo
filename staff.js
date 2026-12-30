@@ -1,4 +1,4 @@
-let S,tab=location.hash.slice(1)||'today',sale=[],openMsg;const view=$('#view'),dlg=$('#dlg');
+let S,tab=(self.LOC||location).hash.slice(1)||'today',sale=[],openMsg;const view=$('#view'),dlg=$('#dlg');
 const P=(t,c='')=>el('p',{textContent:t,className:c}),H=(n,t)=>el('h'+n,{textContent:t});
 const B=(t,fn,c='line')=>{const b=el('button',{type:'button',textContent:t,className:'btn s '+c});b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message)}finally{b.disabled=false}};return b};
 const post=async(u,b,ok)=>{const r=await api('/api/staff/'+u,b||{});await load();if(ok)toast(ok);return r};
@@ -54,10 +54,10 @@ fees(){return[H(1,'Fees and prices'),H(2,'Doctors’ fees'),P('Enter 0 if a doct
   H(2,'Tests, procedures and rooms'),table(['Item','Group','Price in rupees',''],S.services.map(x=>{const i=el('input',{type:'number',min:0,value:x.price/100});i.setAttribute('aria-label',x.name);return[x.name,x.grp,i,B('Save',()=>post('service',{id:x.id,price:i.value},'Price saved'))]}))]}
 };
 function clock(){const c=$('#clock');c.replaceChildren(el('b',{textContent:S.todayNice}));if(!S.demo)return;c.append(el('span',{className:'q sp',textContent:S.offset?`Demo date, ${S.offset} days ahead`:'Demo: move the date to see reminders'}),B('Next day',async()=>{const r=await post('day',{n:1});toast(r.sent?r.sent+' reminder'+(r.sent>1?'s':'')+' made':'No reminders due')}),B('12 days ahead',async()=>{const r=await post('day',{n:12});toast(r.sent?r.sent+' reminder'+(r.sent>1?'s':'')+' made':'No reminders due')}));if(S.offset)c.append(B('Back to real date',()=>post('day',{n:-1},'Date reset')))}
-function draw(){if(!TABS[tab])tab='today';$('#hn').textContent=S.name;clock();$('#app nav').replaceChildren(...Object.entries(TABS).map(([k,[t,n]])=>{const c=n(),b=el('button',{type:'button',textContent:t},c?el('i',{textContent:c}):null);if(k===tab)b.setAttribute('aria-current','page');b.onclick=()=>{tab=k;history.replaceState(0,'','#'+k);draw();scrollTo(0,0)};return b}));view.replaceChildren(...V[tab]().flat())}
+function draw(){if(!TABS[tab])tab='today';$('#hn').textContent=S.name;clock();$('#app nav').replaceChildren(...Object.entries(TABS).map(([k,[t,n]])=>{const c=n(),b=el('button',{type:'button',textContent:t},c?el('i',{textContent:c}):null);if(k===tab)b.setAttribute('aria-current','page');b.onclick=()=>{tab=k;(self.HIST||history).replaceState(0,'','#'+k);draw();scrollTo(0,0)};return b}));view.replaceChildren(...V[tab]().flat())}
 async function load(){try{S=await api('/api/staff/state');$('#login').hidden=true;$('#app').hidden=false;draw()}catch(e){if(e.code!==401)throw e;$('#app').hidden=true;$('#login').hidden=false}}
 $('#login').onsubmit=async e=>{e.preventDefault();const f=e.target;fail(f,'');try{await api('/api/staff/login',{password:f.password.value});f.reset();await load()}catch(e){fail(f,e.message)}};
-$('#out').onclick=async()=>{await api('/api/staff/logout',{});location.reload()};
+$('#out').onclick=async()=>{await api('/api/staff/logout',{});(self.LOC||location).reload()};
 load().catch(e=>toast(e.message));
 // New website orders appear without a reload, unless someone is typing.
 setInterval(()=>{if(!S||$('#app').hidden||dlg.open||document.hidden||tab==='sale'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;load().catch(()=>{})},20000);

@@ -9,9 +9,9 @@ const fail=(f,m)=>{const e=$('.err',f);e.textContent=m;e.hidden=!m;if(m)e.scroll
 cart.show();addEventListener('storage',cart.show);
 $('.menu').onclick=e=>{const o=$('#nav').classList.toggle('open');e.target.setAttribute('aria-expanded',o)};
 // Filters shared by the doctors, pharmacy and price pages. Choices stay in the address so a link can be shared.
-function filter(rows,test,word){const f=$('#f'),q=new URLSearchParams(location.search);for(const[k,v]of q)if(f.elements[k])f.elements[k].value=v;
+function filter(rows,test,word){const f=$('#f'),q=new URLSearchParams((self.LOC||location).search);for(const[k,v]of q)if(f.elements[k])f.elements[k].value=v;
   const go=()=>{const v=Object.fromEntries(new FormData(f));let n=0;rows.forEach(r=>{r.hidden=!test(r,v);n+=!r.hidden});$('#none').hidden=n>0;if($('#n'))$('#n').textContent=`${n} ${n===1?word[0]:word[1]}`;
-    const p=new URLSearchParams(Object.entries(v).filter(x=>x[1]));history.replaceState(0,'',p.size?'?'+p:location.pathname);return v};
+    const p=new URLSearchParams(Object.entries(v).filter(x=>x[1]));(self.HIST||history).replaceState(0,'',p.size?'?'+p:(self.LOC||location).pathname);return v};
   f.oninput=go;f.onsubmit=e=>{e.preventDefault();go()};f.onreset=()=>setTimeout(go);return go}
 const words=(r,q)=>!q||q.toLowerCase().trim().split(/\s+/).every(w=>r.dataset.text.includes(w));
 

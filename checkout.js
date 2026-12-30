@@ -12,6 +12,6 @@ f.rx.onchange=()=>{const x=f.rx.files[0];$('#rxname').textContent=x?'Added: '+x.
 const b64=x=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('That file could not be read.'));r.readAsDataURL(x)});
 f.onsubmit=async e=>{e.preventDefault();const b=$('.big',f);fail(f,'');b.disabled=true;b.textContent='Placing order';try{const v=Object.fromEntries(new FormData(f)),need=lines().some(x=>x.m.rx),x=f.rx.files[0];
     if(need&&!x)throw new Error('Please add a photo of your prescription.');if(need&&x.size>5*1048576)throw new Error('The prescription file is over 5 MB.');
-    const r=await api('/api/orders',{name:v.name,phone:v.phone,address:v.address,delivery:v.delivery,pay:v.pay,whatsapp:v.whatsapp,items:cart.get(),prescription:need?await b64(x):null});cart.set([]);sessionStorage.removeItem('who');location.href=r.url
+    const r=await api('/api/orders',{name:v.name,phone:v.phone,address:v.address,delivery:v.delivery,pay:v.pay,whatsapp:v.whatsapp,items:cart.get(),prescription:need?await b64(x):null});cart.set([]);sessionStorage.removeItem('who');(self.LOC||location).href=r.url
   }catch(e){fail(f,e.message);b.disabled=false;b.textContent='Place order'}};
 (async()=>{try{[meds,window.DELIVERY]=await Promise.all([api('/api/medicines'),api('/api/delivery')]);const w=JSON.parse(sessionStorage.who||'null');if(w){f.elements.name.value=w.name;f.elements.phone.value=w.phone};draw()}catch(e){$('#empty').hidden=false;$('#empty p').textContent=e.message}})();
