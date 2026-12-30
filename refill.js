@@ -1,0 +1,1 @@
+const d=$('#refill').dataset,add=JSON.parse(d.items),c=cart.get().filter(x=>!add.some(a=>a.id===x.id));cart.set([...c,...add.map(a=>({id:a.id,dose:a.dose,days:a.days,qty:a.qty}))]);sessionStorage.who=JSON.stringify({name:d.name,phone:d.phone});location.replace('/hospital-demo/checkout');

@@ -1,0 +1,1 @@
+const rows=$$('.pl tr');const go=filter(rows,(r,v)=>words(r,v.q),['','']);const f=()=>$$('.pl').forEach(s=>s.hidden=!$$('tr',s).some(r=>!r.hidden));$('#f').addEventListener('input',()=>setTimeout(f));go();f();
